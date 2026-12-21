@@ -1,0 +1,16 @@
+**/Output/
+**/Listing/
+**/DebugConfig/
+**/Link/
+**/__pycache__/
+**/test_deps/
+*.uvguix*
+*.uvoptx
+*.bak*
+*.pyc
+*.csv
+*.pem
+*.key
+.env*
+.venv*/
+.vscode/

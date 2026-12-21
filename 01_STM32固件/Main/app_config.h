@@ -1,0 +1,3 @@
+#define OLED_ADDRESS_WRITE 0x78u
+#define OLED_COLUMN_OFFSET 0u
+#define OLED_I2C_DELAY_US 2u
