@@ -5,7 +5,12 @@ typedef struct {
     unsigned t, ms, flags;
 } Sample;
 // 单生产者、单消费者。留一个空槽区分满和空，最多缓存 31 条。
-static volatile Sample buf[32];
+enum { SLOT_COUNT = 32, SLOT_MASK = SLOT_COUNT - 1,
+       MAX_SERVICES_PER_TICK = 18, CAPTURE_BACKOFF_MS = 100 };
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+_Static_assert((SLOT_COUNT & SLOT_MASK) == 0, "ring size must be a power of two");
+#endif
+static volatile Sample buf[SLOT_COUNT];
 static volatile unsigned head, tail;
 static unsigned drops;
 int pop(unsigned *t, unsigned *ms, unsigned *flags) {
@@ -15,7 +20,7 @@ int pop(unsigned *t, unsigned *ms, unsigned *flags) {
     *t = buf[i].t;
     *ms = buf[i].ms;
     *flags = buf[i].flags;
-    tail = (i + 1) & 31;
+    tail = (i + 1) & SLOT_MASK;
     return 1;
 }
 static volatile uint32_t base;
@@ -45,7 +50,7 @@ static unsigned stamp(unsigned low, unsigned flags) {
     return base + low + (((flags & TIM_SR_UIF) && low < 32768) ? 65536u : 0);
 }
 static void push(unsigned t, unsigned flags) {
-    unsigned next = (head + 1) & 31;
+    unsigned next = (head + 1) & SLOT_MASK;
     if (next == tail) {
         drops = DROP;
         return;
@@ -80,9 +85,9 @@ static void service(void) {
         tick = millis;
         hits = 0;
     }
-    if (++hits > 18) {
+    if (++hits > MAX_SERVICES_PER_TICK) {
         TIM1->DIER = TIM_DIER_UIE;
-        until = millis + 100;
+        until = millis + CAPTURE_BACKOFF_MS;
         blocked = 1;
         push(0, DROP);
         return;

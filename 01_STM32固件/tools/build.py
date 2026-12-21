@@ -1,7 +1,8 @@
 from pathlib import Path
 import subprocess,json,hashlib,sys,time
 R=Path(__file__).resolve().parents[1]
-BIN=Path('C:/Keil_v5/ARM/ARMCLANG/bin')
+import os
+BIN = Path(os.environ.get('ARMCLANG_BIN', 'C:/Keil_v5/ARM/ARMCLANG/bin'))
 test='--test' in sys.argv
 OUT=R/'Output'/('Tests' if test else '')
 OUT.mkdir(parents=True,exist_ok=True)
